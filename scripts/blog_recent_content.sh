@@ -4,6 +4,28 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/common.sh"
 
+show_usage() {
+  cat <<'EOF'
+Usage: blog_recent_content.sh [limit]
+
+Show the latest Hugo content files, sorted by front matter date when available.
+
+Arguments:
+  limit  Positive integer count of files to show. Defaults to 10.
+EOF
+}
+
+case "${1:-}" in
+  -h|--help|help)
+    show_usage
+    exit 0
+    ;;
+esac
+
+if [ "$#" -gt 1 ]; then
+  show_usage >&2
+  exit "${EXIT_INVALID_ARGS:-2}"
+fi
 
 DOTFILES_DIR="${DOTFILES_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 CONFIG_LIB="$DOTFILES_DIR/scripts/lib/config.sh"
@@ -27,6 +49,10 @@ if [ ! -d "$CONTENT_DIR" ]; then
 fi
 
 LIMIT=${1:-10}
+if [[ ! "$LIMIT" =~ ^[0-9]+$ ]] || [ "$LIMIT" -lt 1 ]; then
+  echo "Limit must be a positive integer: $LIMIT" >&2
+  exit "${EXIT_INVALID_ARGS:-2}"
+fi
 
 BLOG_CONTENT_DIR="$CONTENT_DIR" LIMIT="$LIMIT" python3 <<'PY'
 import os
