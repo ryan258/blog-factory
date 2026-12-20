@@ -387,17 +387,25 @@ draft_from_archetype() {
     cat "$archetype_path" > "$draft_path"
 
     if [ -n "$title" ]; then
-        python3 <<PY || true
+        if ! python3 - "$draft_path" "$title" <<'PY'
+import json
 from pathlib import Path
-path = Path("$draft_path")
+import sys
+
+path = Path(sys.argv[1])
+title = sys.argv[2]
 lines = path.read_text().splitlines()
 for idx, line in enumerate(lines):
     if line.strip().startswith("title"):
         indent, rest = line.split(":", 1)
-        lines[idx] = f"{indent}: \"$title\""
+        lines[idx] = f"{indent}: {json.dumps(title, ensure_ascii=False)}"
         break
 path.write_text("\n".join(lines) + "\n")
 PY
+        then
+            echo "Error: Unable to set draft title at $draft_path" >&2
+            return 1
+        fi
     fi
 
     echo "Created draft at $draft_path" >&2
